@@ -8,7 +8,7 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
  // Optional map overlay: closed by default so it cannot cover gameplay UI.
  const mapCanvas=document.createElement('canvas');
  mapCanvas.width=320;mapCanvas.height=230;
- mapCanvas.setAttribute('aria-label','小地圖：僅顯示玩家、破譯機台及安全門');
+ mapCanvas.setAttribute('aria-label','小地圖：顯示玩家、探索物件、破譯機台及安全門');
  mapCanvas.className='game-minimap';
  mapCanvas.style.cssText='position:absolute;top:43px;right:8px;width:180px;max-width:calc(100% - 16px);height:130px;z-index:2;pointer-events:none;border-radius:7px;box-shadow:0 3px 10px #0007;display:none;';
  const priorPosition=container.style.position;
@@ -30,7 +30,7 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
   if(!ctx||!active||!mapOpen)return;
   const w=mapCanvas.width,h=mapCanvas.height,pad=12,top=33,sx=(w-2*pad)/WIDTH,sy=(h-top-pad)/HEIGHT;
   ctx.clearRect(0,0,w,h);ctx.fillStyle='rgba(6,19,30,.93)';ctx.fillRect(0,0,w,h);
-  ctx.fillStyle='#b9e8e3';ctx.font='bold 19px system-ui';ctx.fillText('MAP '+String(room+1).padStart(2,'0')+'/05',pad,24);
+  ctx.fillStyle='#b9e8e3';ctx.font='bold 19px system-ui';ctx.fillText('MAP '+String(room+1).padStart(2,'0')+'/04  '+seen.length+'/'+rooms[room].spots.length,pad,24);
   ctx.fillStyle='#122e3b';ctx.fillRect(pad,top,w-pad*2,h-top-pad);
   ctx.strokeStyle='#527581';ctx.lineWidth=2;ctx.strokeRect(pad,top,w-pad*2,h-top-pad);
   ctx.fillStyle='#55717e';for(const wall of walls(room))ctx.fillRect(pad+wall.x*sx,top+wall.y*sy,Math.max(2,wall.w*sx),Math.max(2,wall.h*sy));
@@ -38,6 +38,7 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
   for(const point of active.points){
    if(point.kind==='terminal')marker(point.x,point.y,'#59c8ff',7);
    else if(point.kind==='door')marker(point.x,point.y,solved?'#67e8a3':'#ffb66e',8);
+   else marker(point.x,point.y,seen.includes(point.id)?'#64748b':'#eab308',5);
   }
   marker(active.player.x,active.player.y,'#ffffff',8);
   // Compact minimap: no legend; white=player, blue=terminal, orange/green=door.
@@ -51,7 +52,7 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
  create(){active=this;this.bg=this.add.graphics();this.player=this.add.container(start.x,start.y).setDepth(10);this.avatar=this.add.graphics();this.player.add(this.avatar);this.prompt=this.add.text(0,0,'',{fontFamily:'system-ui',fontSize:'17px',color:'#faf2da',backgroundColor:'#09131eea',padding:{x:15,y:10}}).setOrigin(.5,1).setDepth(20);this.keys=this.input.keyboard!.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,E') as Record<string,Phaser.Input.Keyboard.Key>;this.input.keyboard!.on('keydown-E',interact);this.input.keyboard!.enabled=!locked;this.cameras.main.setBounds(0,0,WIDTH,HEIGHT);this.cameras.main.startFollow(this.player,true,.12,.12);this.scale.on('resize',()=>this.resize());this.input.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{if(locked)return;const w=this.cameras.main.getWorldPoint(pointer.x,pointer.y);const point=this.points.find(p=>Math.hypot(p.x-w.x,p.y-w.y)<65);if(point&&Math.hypot(point.x-this.player.x,point.y-this.player.y)<155){this.target=point.id;onNear(point.name);onInteract(point.id)}});this.resize();this.drawRoom();this.drawPlayer();paintMap();}
  resize(){this.cameras.main.setZoom(this.scale.width<700?1.05:1.15)}
  drawPlayer(){const g=this.avatar;g.clear();g.fillStyle(0x000000,.3);g.fillEllipse(2,18,48,22);g.fillStyle(0x152538);g.fillRoundedRect(-17,2,13,28,4);g.fillRoundedRect(5,2,13,28,4);g.fillStyle(gender==='female'?0xb1c5d8:0x7aa9a9);g.fillRoundedRect(-24,-33,48,44,10);g.fillStyle(0x233b50);g.fillRoundedRect(-16,-25,32,23,4);g.fillStyle(0xeac3a1);g.fillRoundedRect(-16,-62,32,32,9);g.fillStyle(0x292334);if(gender==='female'){g.fillRoundedRect(-21,-68,42,18,8);g.fillRoundedRect(-23,-58,10,39,5);g.fillRoundedRect(14,-58,10,39,5)}else g.fillRoundedRect(-18,-66,36,12,5);g.fillStyle(0x243743);g.fillRect(-13,-50,26,7);g.fillStyle(0xeac3a1);g.fillRoundedRect(-30,-25,9,29,4);g.fillRoundedRect(22,-25,9,29,4);g.fillStyle(0xf6c978);g.fillCircle(15,-18,3)}
- drawRoom(){const g=this.bg,r=rooms[room];this.labels.forEach(l=>l.destroy());this.labels=[];g.clear();const floor=[0x293238,0x172e3c,0x292d40,0x35322c,0x1d3536][room];g.fillStyle(floor);g.fillRect(0,0,WIDTH,HEIGHT);
+ drawRoom(){const g=this.bg,r=rooms[room];this.labels.forEach(l=>l.destroy());this.labels=[];g.clear();const floor=[0x293238,0x172e3c,0x292d40,0x1d3536][room];g.fillStyle(floor);g.fillRect(0,0,WIDTH,HEIGHT);
  // Inlaid tiles, service channels, illuminated wall caps and area rugs.
  for(let y=0;y<HEIGHT;y+=80)for(let x=0;x<WIDTH;x+=80){g.fillStyle((x+y)%160===0?0xffffff:0x000000,.025);g.fillRect(x+2,y+2,76,76);g.lineStyle(1,0x0a1420,.3);g.strokeRect(x,y,80,80)}
  g.fillStyle(0x0d1720);g.fillRect(0,0,WIDTH,70);g.fillRect(0,0,65,HEIGHT);g.fillRect(WIDTH-65,0,65,HEIGHT);g.fillRect(0,HEIGHT-65,WIDTH,65);
@@ -59,30 +60,27 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
  // Built-in room architecture, floor markings and peripheral furnishings.
  for(let y=160;y<HEIGHT-100;y+=260){g.fillStyle(0x566873,.3);g.fillRoundedRect(75,y,48,110,6);g.fillStyle(0x101e28);for(let j=0;j<6;j++)g.fillRect(83,y+12+j*14,31,5);g.fillStyle(0x9dbaae,.15);g.fillEllipse(120,y+55,90,160)}
  for(let x=200;x<WIDTH-200;x+=350){g.fillStyle(0x45565e,.35);g.fillRect(x,HEIGHT-140,145,22);g.fillStyle(0x0c1d28);g.fillRect(x+8,HEIGHT-137,130,5)}
- g.lineStyle(4,room===3?0x907a4a:0x4c6264,.2);g.strokeRoundedRect(980,140,440,420,25);
- for(let i=0;i<3;i++){g.fillStyle(0x95a9a1,.1);g.fillTriangle(1180,630+i*90,1220,630+i*90,1200,610+i*90)}
+ g.lineStyle(4,room===3?0x907a4a:0x4c6264,.2);g.strokeRoundedRect(1380,250,440,420,25);
+ for(let i=0;i<3;i++){g.fillStyle(0x95a9a1,.1);g.fillTriangle(1580,730+i*90,1620,730+i*90,1600,710+i*90)}
  // Each zone has its own recognizable architectural silhouette and floor features.
  const deco=(x:number,y:number,w:number,h:number,c:number)=>{g.fillStyle(c,.30);g.fillRoundedRect(x,y,w,h,12);g.lineStyle(3,c,.55);g.strokeRoundedRect(x,y,w,h,12)};
  if(room===0){ // archive: cubicles, scattered paperwork and corridor arrows
-  for(let x=180;x<2100;x+=360)for(let y=210;y<1550;y+=430){deco(x,y,160,100,0x8d765d);g.fillStyle(0xd3c9a3,.55);g.fillRect(x+20,y+18,48,34);g.fillRect(x+82,y+38,38,25)}
-  for(let y=250;y<1600;y+=260){g.fillStyle(0xe2b46d,.3);g.fillTriangle(1150,y,1178,y+15,1150,y+30)}
+  for(let x=180;x<WIDTH-300;x+=360)for(let y=210;y<HEIGHT-250;y+=430){deco(x,y,160,100,0x8d765d);g.fillStyle(0xd3c9a3,.55);g.fillRect(x+20,y+18,48,34);g.fillRect(x+82,y+38,38,25)}
+  for(let y=250;y<HEIGHT-200;y+=260){g.fillStyle(0xe2b46d,.3);g.fillTriangle(1550,y,1578,y+15,1550,y+30)}
  }else if(room===1){ // server racks with blue data-flow strips
-  for(let x=350;x<2200;x+=330)for(let y=220;y<1650;y+=240){deco(x+15,y,70,115,0x2d8ba4);for(let j=0;j<5;j++){g.fillStyle(j%2?0x7ee4dc:0x315e8e,.7);g.fillRect(x+27,y+12+j*19,45,5)}}
-  for(let y=180;y<1650;y+=340){g.lineStyle(5,0x34d4e5,.25);g.lineBetween(90,y,2310,y)}
+  for(let x=350;x<WIDTH-200;x+=330)for(let y=220;y<HEIGHT-150;y+=240){deco(x+15,y,70,115,0x2d8ba4);for(let j=0;j<5;j++){g.fillStyle(j%2?0x7ee4dc:0x315e8e,.7);g.fillRect(x+27,y+12+j*19,45,5)}}
+  for(let y=180;y<HEIGHT-150;y+=340){g.lineStyle(5,0x34d4e5,.25);g.lineBetween(90,y,WIDTH-90,y)}
  }else if(room===2){ // concentric research reactor rings
-  for(let rad=140;rad<=500;rad+=110){g.lineStyle(14,rad%2?0xb49dff:0x6f74c6,.24);g.strokeCircle(1040,880,rad)}
-  g.fillStyle(0x6c5b9e,.5);g.fillCircle(1040,880,110);g.fillStyle(0x1c1d39);g.fillCircle(1040,880,75);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillStyle(0xaba6ff,.55);g.fillCircle(1040+155*Math.cos(a),880+155*Math.sin(a),7)}
- }else if(room===3){ // industrial grid with warning stripes and power nodes
-  for(let x=240;x<2200;x+=520)for(let y=230;y<1700;y+=450){deco(x,y,175,175,0xc7a046);g.fillStyle(0xf8b84d,.5);g.fillTriangle(x+88,y+25,x+38,y+130,x+135,y+130)}
-  for(let y=350;y<1700;y+=440){g.fillStyle(0xffc25e,.26);for(let x=100;x<2300;x+=90)g.fillRect(x,y,45,13)}
+  for(let rad=140;rad<=500;rad+=110){g.lineStyle(14,rad%2?0xb49dff:0x6f74c6,.24);g.strokeCircle(1380,1170,rad)}
+  g.fillStyle(0x6c5b9e,.5);g.fillCircle(1380,1170,110);g.fillStyle(0x1c1d39);g.fillCircle(1380,1170,75);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillStyle(0xaba6ff,.55);g.fillCircle(1380+155*Math.cos(a),1170+155*Math.sin(a),7)}
  }else{ // security vault: hexagonal seals and concentric guarded platforms
-  for(let i=0;i<4;i++){g.lineStyle(10,0xe0bc71,.12+i*.03);g.strokeCircle(1190,870,210+i*145)}
-  for(let x=230;x<2200;x+=360)for(let y=200;y<1600;y+=360){g.lineStyle(4,0xe4c27b,.22);g.strokeCircle(x,y,48);g.fillStyle(0xe4c27b,.22);g.fillCircle(x,y,12)}
-  deco(1940,110,350,240,0xb6a16d);
+  for(let i=0;i<4;i++){g.lineStyle(10,0xe0bc71,.12+i*.03);g.strokeCircle(1600,1160,210+i*145)}
+  for(let x=230;x<WIDTH-200;x+=360)for(let y=200;y<HEIGHT-200;y+=360){g.lineStyle(4,0xe4c27b,.22);g.strokeCircle(x,y,48);g.fillStyle(0xe4c27b,.22);g.fillCircle(x,y,12)}
+  deco(2680,190,350,240,0xb6a16d);
  }
  for(const wall of walls(room)){g.fillStyle(0x000000,.3);g.fillRect(wall.x+14,wall.y+18,wall.w,wall.h);g.fillStyle(0x0d1a26);g.fillRect(wall.x,wall.y,wall.w,wall.h);g.fillStyle(0x52616b);g.fillRect(wall.x,wall.y,wall.w,8);g.fillStyle(0x779094,.3);g.fillRect(wall.x,wall.y+8,5,wall.h-8)}
- const zones=['ARCHIVE / 01','DATA / 02','RESEARCH / 03','POWER / 04','CORE / 05'];this.labels.push(this.add.text(100,100,zones[room],{fontFamily:'monospace',fontSize:'38px',color:'#8ba3a0'}).setAlpha(.45));
+ const zones=['ARCHIVE / 01','DATA / 02','RESEARCH / 03','CORE / 04'];this.labels.push(this.add.text(100,100,zones[room],{fontFamily:'monospace',fontSize:'38px',color:'#8ba3a0'}).setAlpha(.45));
  const p=placements(seed,room,r.spots.length);this.points=r.spots.map((s,i)=>({...s,...p[i]}));this.points.push({id:'terminal',name:'破譯終端',...terminal,kind:'terminal'},{id:'exit',name:solved?'逃生通道・已解鎖':'安全門・封鎖',...exit,kind:'door'});
  for(const s of this.points){const x=s.x,y=s.y;g.fillStyle(0x000000,.25);g.fillEllipse(x+8,y+25,105,38);
  if(s.kind==='door'){g.fillStyle(0x131e28);g.fillRoundedRect(x-68,y-78,136,146,10);g.fillStyle(0x75858c);g.fillRect(x-57,y-69,114,126);g.fillStyle(0x2f4655);const gap=solved?33:1;g.fillRect(x-51,y-62,50-gap,112);g.fillRect(x+gap,y-62,50-gap,112);g.fillStyle(solved?0xb8d7c2:0xb59a76);g.fillRect(x-30,y-76,60,5);g.fillStyle(0x090f16);g.fillRect(x-35,y+62,70,9)}
@@ -139,5 +137,5 @@ export function createWorld(container:HTMLElement,onInteract:(id:string)=>void,o
  }
  const game=new Phaser.Game({type:Phaser.AUTO,parent:container,width:container.clientWidth||1200,height:container.clientHeight||700,scale:{mode:Phaser.Scale.RESIZE},backgroundColor:'#0c1821',fps:{forceSetTimeOut:true,target:60},scene:Lab});
  const resize=new ResizeObserver(()=>game.scale.resize(container.clientWidth,container.clientHeight));resize.observe(container);
- return {destroy:()=>{resize.disconnect();active=undefined;game.destroy(true);mapCanvas.remove();mapToggle.remove();container.style.position=priorPosition},setRoom:n=>{room=Math.min(n,4);if(active){active.resetEscape();active.player.setPosition(start.x,start.y);active.drawRoom()}},setLocked:v=>{locked=v;for(const d of Object.keys(held) as Direction[])held[d]=false;if(active?.input.keyboard){active.input.keyboard.resetKeys();active.input.keyboard.enabled=!v}},setProgress:(v,s)=>{solved=v;seen=s;active?.drawRoom()},setProfile:(v,n)=>{gender=v;seed=n;active?.drawPlayer();active?.drawRoom()},playEscape:done=>{active?.playEscape(done)},resetEscape:()=>{active?.resetEscape()},interact,left:v=>{held.left=v},right:v=>{held.right=v},up:v=>{held.up=v},down:v=>{held.down=v}};
+ return {destroy:()=>{resize.disconnect();active=undefined;game.destroy(true);mapCanvas.remove();mapToggle.remove();container.style.position=priorPosition},setRoom:n=>{room=Math.min(n,3);if(active){active.resetEscape();active.player.setPosition(start.x,start.y);active.drawRoom()}},setLocked:v=>{locked=v;for(const d of Object.keys(held) as Direction[])held[d]=false;if(active?.input.keyboard){active.input.keyboard.resetKeys();active.input.keyboard.enabled=!v}},setProgress:(v,s)=>{solved=v;seen=s;active?.drawRoom()},setProfile:(v,n)=>{gender=v;seed=n;active?.drawPlayer();active?.drawRoom()},playEscape:done=>{active?.playEscape(done)},resetEscape:()=>{active?.resetEscape()},interact,left:v=>{held.left=v},right:v=>{held.right=v},up:v=>{held.up=v},down:v=>{held.down=v}};
 }
