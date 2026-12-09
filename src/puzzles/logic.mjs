@@ -1,21 +1,7 @@
-// Pure, independently testable puzzle logic. Educational toy cryptography only.
-export const vigDecrypt=(cipher,key)=>[...cipher].map((c,i)=>String.fromCharCode(65+((c.charCodeAt(0)-65)-(key.charCodeAt(i%key.length)-65)+26)%26)).join('');
-export const hash=x=>(7*x*x+11*x+5)%101;
-export const hashCandidates=[14,27,39,52,68];
-export const hashTarget=hash(39);
-export const modPow=(b,e,m)=>{let r=1;for(let i=0;i<e;i++)r=r*b%m;return r};
-export const rsaN=55,rsaE=3,rsaD=27,rsaCipher=modPow(12,rsaE,rsaN);
-export const pow=n=>(17*n+9)%41;
-export const powTarget=4;
-export const nonce=Array.from({length:41},(_,i)=>i).find(i=>pow(i)<powTarget);
-export const plain=vigDecrypt('FESVX','KEY');
-export const rsaPlain=modPow(rsaCipher,rsaD,rsaN);
-export const clues=[plain,39,rsaPlain,nonce];
-export const lettersSum=word=>[...word].reduce((a,c)=>a+c.charCodeAt(0)-64,0);
-export const two=n=>String(n).padStart(2,'0');
-export const finalParts=[lettersSum(plain)%100,(39+rsaPlain)%100,(11*nonce+5)%100];
-export const finalCode=finalParts.map(two).join('');
-export const answers=[plain,'39',String(rsaPlain),String(nonce),finalCode];
-export function verifyPuzzle(i,answer){return (i===0?answer.trim().toUpperCase():answer.trim())===answers[i]}
-export function assertIntegrity(){if(plain!=='VAULT'||hashCandidates.filter(x=>hash(x)===hashTarget).join()!=='39'||rsaPlain!==12||rsaCipher!==23||nonce!==2||finalCode!=='765127'||Array.from({length:nonce},(_,i)=>i).some(i=>pow(i)<powTarget))throw Error('題目完整性驗證失敗')}
-assertIntegrity();
+export const vigDecrypt=(cipher,key)=>[...cipher].map((c,i)=>String.fromCharCode(65+(c.charCodeAt(0)-key.charCodeAt(i%key.length)+26)%26)).join('');
+export const hash=x=>(3*x+5)%11;
+export const hashTarget=9;
+export const playfair=(plain,key)=>{const m=[...new Set((key+'ABCDEFGHIJKLMNOPQRSTUVWXYZ').toUpperCase().replace(/J/g,'I'))];let out='';for(let i=0;i<plain.length;i+=2){const a=m.indexOf(plain[i]),b=m.indexOf(plain[i+1]),r=Math.floor(a/5),s=Math.floor(b/5),c=a%5,d=b%5;out+=r===s?m[r*5+(c+1)%5]+m[s*5+(d+1)%5]:c===d?m[((r+1)%5)*5+c]+m[((s+1)%5)*5+d]:m[r*5+d]+m[s*5+c]}return out};
+export const answers=[vigDecrypt('SPKTI','SECRET'),String(Array.from({length:11},(_,i)=>i).find(i=>hash(i)===hashTarget)),playfair('DMNXSU','SECURITY'),'CABD'];
+export const finalCode=answers[3];
+export const verifyPuzzle=(i,a)=>a.trim().toUpperCase()===answers[i];
